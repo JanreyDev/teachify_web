@@ -83,13 +83,6 @@ export async function logoutFromApi(): Promise<void> {
 }
 
 /**
- * Get the CSRF cookie from Laravel
- */
-export async function getCsrfCookie() {
-  await api.get("/sanctum/csrf-cookie");
-}
-
-/**
  * Sign in the user via Laravel Sanctum
  */
 export async function signIn(credentials: SignInCredentials) {

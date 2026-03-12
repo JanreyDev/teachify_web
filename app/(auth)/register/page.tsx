@@ -1,50 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { registerWithApi, signIn } from "@/lib/auth";
 import "./backdrop.css";
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [status, setStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
-
-  async function handleRegister(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setStatus(null);
-    setIsLoading(true);
-
-    const formData = new FormData(event.currentTarget);
-    const fullname = String(formData.get("fullName") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
-    const passwordConfirmation = String(formData.get("confirmPassword") ?? "");
-
-    try {
-      await registerWithApi({
-        fullname,
-        email,
-        password,
-        password_confirmation: passwordConfirmation,
-        role: "teacher",
-      });
-      setStatus({ type: "success", message: "Account created successfully. Redirecting to your dashboard..." });
-      signIn("teacher");
-      setTimeout(() => {
-        router.push("/teacher");
-      }, 900);
-    } catch (error) {
-      setStatus({
-        type: "error",
-        message: error instanceof Error ? error.message : "Registration failed. Please try again.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
   return (
     <main className="register-page-root">
       <section className="register-card">
@@ -94,10 +53,10 @@ export default function RegisterPage() {
             <p className="rg-subtitle">Start your account and access your educator dashboard.</p>
           </div>
 
-          <form onSubmit={handleRegister} className="rg-form-body">
+          <form className="rg-form-body">
             <div className="rg-input-group rg-full">
               <label htmlFor="fullName">Full name</label>
-              <input id="fullName" name="fullName" placeholder="Alex Johnson" required disabled={isLoading} />
+              <input id="fullName" name="fullName" placeholder="Alex Johnson" required />
             </div>
 
             <div className="rg-input-group rg-full">
@@ -108,7 +67,6 @@ export default function RegisterPage() {
                 placeholder="teacher@school.edu"
                 type="email"
                 required
-                disabled={isLoading}
                 autoComplete="email"
               />
             </div>
@@ -122,7 +80,6 @@ export default function RegisterPage() {
                 type="password"
                 minLength={8}
                 required
-                disabled={isLoading}
                 autoComplete="new-password"
               />
             </div>
@@ -136,19 +93,13 @@ export default function RegisterPage() {
                 type="password"
                 minLength={8}
                 required
-                disabled={isLoading}
                 autoComplete="new-password"
               />
             </div>
 
-            <button type="submit" className="rg-primary-btn rg-full" disabled={isLoading}>
-              {isLoading ? "Creating account..." : "Create account"}
+            <button type="button" className="rg-primary-btn rg-full">
+              Create account
             </button>
-            {status ? (
-              <p className={`rg-alert rg-full ${status.type === "success" ? "rg-alert-success" : "rg-alert-error"}`}>
-                {status.message}
-              </p>
-            ) : null}
 
             <p className="rg-disclaimer rg-full">By continuing, you agree to Teachify terms and privacy policy.</p>
           </form>

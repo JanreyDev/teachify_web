@@ -9,22 +9,21 @@ const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hostname = request.nextUrl.hostname;
-
-  // In local development, force a single loopback host so Sanctum cookies
-  // are issued and sent on a consistent domain.
-  if (
-    process.env.NODE_ENV === "development" &&
-    hostname === "localhost"
-  ) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.hostname = "127.0.0.1";
-    return NextResponse.redirect(redirectUrl);
-  }
 
   // 1. Get auth state
-  const isAuthed = request.cookies.get(AUTH_COOKIE)?.value === "1";
+  const hasAuthCookie = request.cookies.get(AUTH_COOKIE)?.value === "1";
   const userRole = request.cookies.get(ROLE_COOKIE)?.value;
+  const hasValidRole = userRole === "admin" || userRole === "teacher";
+  const isAuthed = hasAuthCookie && hasValidRole;
+
+  // Recover from stale/partial auth cookies and avoid redirect loops.
+  if (hasAuthCookie && !hasValidRole) {
+    const loginUrl = new URL("/login", request.url);
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.delete(AUTH_COOKIE);
+    response.cookies.delete(ROLE_COOKIE);
+    return response;
+  }
 
   // 2. Determine if the path is public or for a specific portal
   const isPublicPath = PUBLIC_PATHS.some(path => pathname === path);
@@ -32,7 +31,7 @@ export function middleware(request: NextRequest) {
   const isTeacherPath = pathname.startsWith("/teacher");
 
   // Logic A: Redirect authed users away from login/landing to their dashboard
-  if (isPublicPath && isAuthed) {
+  if (isPublicPath && pathname !== "/" && isAuthed) {
     return NextResponse.redirect(new URL(userRole === "admin" ? "/admin" : "/teacher", request.url));
   }
 
@@ -45,11 +44,11 @@ export function middleware(request: NextRequest) {
   }
 
   // Logic C: Enforce role-based access for admins (admins can't go to teacher dashboard and vice versa)
-  if (isAdminPath && userRole !== "admin") {
+  if (isAdminPath && isAuthed && userRole !== "admin") {
     return NextResponse.redirect(new URL("/teacher", request.url));
   }
 
-  if (isTeacherPath && userRole !== "teacher") {
+  if (isTeacherPath && isAuthed && userRole !== "teacher") {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
 
