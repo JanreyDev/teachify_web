@@ -36,6 +36,11 @@ type RegisterPayload = {
   role?: "admin" | "teacher" | "student";
 };
 
+type RegisterErrorResponse = {
+  message?: string;
+  errors?: Record<string, string[]>;
+};
+
 export async function registerWithApi(payload: RegisterPayload) {
   await getCsrfCookie();
   const csrfToken = getCookie("XSRF-TOKEN");
@@ -51,13 +56,12 @@ export async function registerWithApi(payload: RegisterPayload) {
     body: JSON.stringify(payload),
   });
 
-  const data = await response.json().catch(() => ({}));
+  const data: RegisterErrorResponse = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const message =
-      data?.message ||
-      Object.values(data?.errors ?? {})?.[0]?.[0] ||
-      "Registration failed.";
+    const firstFieldErrors = data.errors ? Object.values(data.errors)[0] : undefined;
+    const firstError = Array.isArray(firstFieldErrors) ? firstFieldErrors[0] : undefined;
+    const message = data.message ?? firstError ?? "Registration failed.";
     throw new Error(String(message));
   }
 
